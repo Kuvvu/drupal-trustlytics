@@ -1,0 +1,6 @@
+enabled: true
+domain: ''
+script_url: 'https://app.trustlytics.ch/tl.js'
+excluded_roles:
+  - administrator
+  - content_editor

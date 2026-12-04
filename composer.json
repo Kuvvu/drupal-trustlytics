@@ -1,0 +1,41 @@
+{
+  "name": "drupal/trustlytics",
+  "type": "drupal-module",
+  "description": "Adds the cookieless Trustlytics tracking code to your Drupal site without editing Twig templates. Swiss web analytics without cookies or consent banners (GDPR and Swiss FADP compliant).",
+  "keywords": [
+    "Drupal",
+    "analytics",
+    "web-analytics",
+    "trustlytics",
+    "privacy",
+    "cookieless",
+    "gdpr",
+    "dsgvo",
+    "fadp",
+    "dsg",
+    "switzerland"
+  ],
+  "homepage": "https://www.trustlytics.ch",
+  "license": "GPL-2.0-or-later",
+  "authors": [
+    {
+      "name": "Trustlytics by Kuvvu GmbH",
+      "email": "support@trustlytics.ch",
+      "homepage": "https://www.trustlytics.ch",
+      "role": "Maintainer"
+    }
+  ],
+  "support": {
+    "docs": "https://www.trustlytics.ch/support/en/settings/tracking-code.html",
+    "source": "https://www.drupal.org/project/trustlytics",
+    "email": "support@trustlytics.ch"
+  },
+  "require": {
+    "php": ">=8.1",
+    "drupal/core": "^10.3 || ^11"
+  },
+  "suggest": {
+    "ext-intl": "Required to convert internationalized (IDN/Umlaut) domain names to Punycode.",
+    "drupal/csp": "Automatically adds https://app.trustlytics.ch to Content Security Policy headers when installed."
+  }
+}

@@ -1,0 +1,12 @@
+services:
+  trustlytics.domain_normalizer:
+    class: Drupal\trustlytics\Service\DomainNormalizer
+
+  trustlytics.tracking_attachment_builder:
+    class: Drupal\trustlytics\Service\TrackingAttachmentBuilder
+    arguments:
+      - '@config.factory'
+      - '@router.admin_context'
+      - '@current_route_match'
+      - '@current_user'
+      - '@trustlytics.domain_normalizer'

@@ -1,0 +1,7 @@
+trustlytics.settings:
+  path: '/admin/config/services/trustlytics'
+  defaults:
+    _form: '\Drupal\trustlytics\Form\TrustlyticsSettingsForm'
+    _title: 'Trustlytics Analytics'
+  requirements:
+    _permission: 'administer trustlytics'

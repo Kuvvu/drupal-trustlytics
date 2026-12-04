@@ -1,0 +1,4 @@
+administer trustlytics:
+  title: 'Administer Trustlytics Analytics'
+  description: 'Configure the Trustlytics tracking code and role exclusions.'
+  restrict access: true

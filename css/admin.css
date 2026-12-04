@@ -1,0 +1,214 @@
+/**
+ * @file
+ * Admin settings page styles for Trustlytics Analytics (Claro & Gin compatible).
+ */
+
+.trustlytics-wrap {
+  max-width: 780px;
+  margin-top: 16px;
+
+  /* Trustlytics brand palette */
+  --tl-brand: #4992d6;
+  --tl-brand-dark: #3a7bc0;
+  --tl-secondary: #2d8a8a;
+  --tl-ink: #090909;
+  --tl-text: #4d5574;
+  --tl-muted: #6e7b8f;
+  --tl-border: #e2e6ec;
+  --tl-bg: #ffffff;
+  --tl-cool: #f4f6f9;
+  --tl-success: #2d8a8a;
+  --tl-paused: #9a6700;
+}
+
+/* Automatic adaptation for Gin Admin Theme Dark Mode */
+.gin--dark-mode .trustlytics-wrap {
+  --tl-ink: #f3f4f6;
+  --tl-text: #cbd5e1;
+  --tl-muted: #94a3b8;
+  --tl-border: #374151;
+  --tl-bg: #1f2937;
+  --tl-cool: #111827;
+  --tl-success: #5eead4;
+  --tl-paused: #fbbf24;
+}
+
+.trustlytics-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.trustlytics-logo {
+  height: 42px;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
+}
+
+.trustlytics-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--tl-ink);
+  line-height: 1.2;
+  margin: 0;
+  padding: 0;
+}
+
+.trustlytics-tagline {
+  margin: 3px 0 0;
+  color: var(--tl-muted);
+  font-size: 0.95rem;
+}
+
+.trustlytics-card {
+  background: var(--tl-bg);
+  border: 1px solid var(--tl-border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 2px rgba(31, 39, 51, 0.04);
+}
+
+.trustlytics-card--muted {
+  background: var(--tl-cool);
+  box-shadow: none;
+}
+
+.trustlytics-card-title {
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--tl-ink);
+  margin: 0 0 10px;
+}
+
+.trustlytics-help {
+  color: var(--tl-text);
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+
+.trustlytics-snippet-example {
+  background: #0f1729;
+  color: #d7e2ff;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  margin: 0 0 16px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.trustlytics-wrap .trustlytics-textarea {
+  width: 100%;
+  font-family: Consolas, Monaco, "Courier New", monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding: 12px 14px;
+  border: 1px solid var(--tl-border);
+  border-radius: 8px;
+  background: var(--tl-bg);
+  color: var(--tl-ink);
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.trustlytics-wrap .trustlytics-textarea:focus {
+  border-color: var(--tl-brand);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(73, 146, 214, 0.22);
+}
+
+.trustlytics-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.trustlytics-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.trustlytics-badge--on {
+  background: rgba(45, 138, 138, 0.14);
+  color: var(--tl-success);
+}
+
+.trustlytics-badge--paused {
+  background: rgba(154, 103, 0, 0.14);
+  color: var(--tl-paused);
+}
+
+.trustlytics-badge--off {
+  background: rgba(136, 150, 168, 0.16);
+  color: var(--tl-muted);
+}
+
+.trustlytics-status-text {
+  color: var(--tl-text);
+  font-size: 0.95rem;
+}
+
+.trustlytics-signup {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--tl-border);
+  color: var(--tl-text);
+  font-size: 0.95rem;
+}
+
+.trustlytics-signup a,
+.trustlytics-fineprint a {
+  color: var(--tl-brand);
+  font-weight: 600;
+}
+
+.trustlytics-actions {
+  margin: 0 0 18px;
+}
+
+.trustlytics-wrap .trustlytics-button.button--primary {
+  background-color: var(--tl-brand);
+  border-color: var(--tl-brand);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 10px 22px;
+  font-weight: 600;
+}
+
+.trustlytics-wrap .trustlytics-button.button--primary:hover,
+.trustlytics-wrap .trustlytics-button.button--primary:focus {
+  background-color: var(--tl-brand-dark);
+  border-color: var(--tl-brand-dark);
+  color: #ffffff;
+}
+
+.trustlytics-fineprint {
+  color: var(--tl-text);
+  font-size: 0.9rem;
+  margin: 0 0 8px;
+  line-height: 1.6;
+}
+
+.trustlytics-fineprint:last-child {
+  margin-bottom: 0;
+}
+
+.trustlytics-footer {
+  margin-top: 8px;
+  padding-top: 4px;
+  color: var(--tl-muted);
+  font-size: 0.82rem;
+  text-align: center;
+}

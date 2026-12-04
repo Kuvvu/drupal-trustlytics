@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the Trustlytics Analytics module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\user\Entity\Role;
+
+/**
+ * Implements hook_install().
+ */
+function trustlytics_install(bool $is_syncing): void {
+  if ($is_syncing) {
+    return;
+  }
+
+  // Keep only default excluded roles that actually exist in this Drupal site
+  // (for example, the "minimal" install profile may not have content_editor).
+  $config = \Drupal::configFactory()->getEditable('trustlytics.settings');
+  $configured_roles = $config->get('excluded_roles');
+  if (!is_array($configured_roles)) {
+    return;
+  }
+
+  $existing_roles = array_keys(Role::loadMultiple());
+  $valid_roles = array_values(array_intersect($configured_roles, $existing_roles));
+  $config->set('excluded_roles', $valid_roles)->save();
+}

@@ -1,0 +1,8 @@
+name: 'Trustlytics Analytics'
+type: module
+description: 'Adds the cookieless Trustlytics tracking code to your Drupal site without editing Twig templates. Swiss web analytics without cookies or consent banners.'
+package: Statistics
+core_version_requirement: ^10.3 || ^11
+configure: trustlytics.settings
+'interface translation project': trustlytics
+'interface translation server pattern': modules/contrib/trustlytics/translations/%language.po

@@ -1,0 +1,6 @@
+trustlytics.settings:
+  title: 'Trustlytics'
+  description: 'Configure your cookieless Trustlytics web analytics tracking code.'
+  parent: system.admin_config_services
+  route_name: trustlytics.settings
+  weight: 10
