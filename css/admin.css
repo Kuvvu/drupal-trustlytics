@@ -68,7 +68,7 @@
   border: 1px solid var(--tl-border);
   border-radius: 10px;
   background: var(--tl-bg);
-  box-shadow: 0 1px 2px rgb(31 39 51 / 4%);
+  box-shadow: 0 1px 2px rgb(31, 39, 51, 0.04);
 }
 
 .trustlytics-card--muted {
@@ -93,8 +93,8 @@
   overflow-x: auto;
   margin: 0 0 16px;
   padding: 12px 14px;
-  word-break: break-all;
   white-space: pre-wrap;
+  word-break: break-all;
   color: #d7e2ff;
   border-radius: 8px;
   background: #0f1729;
@@ -120,7 +120,7 @@
 .trustlytics-wrap .trustlytics-textarea:focus {
   border-color: var(--tl-brand);
   outline: none;
-  box-shadow: 0 0 0 3px rgb(73 146 214 / 22%);
+  box-shadow: 0 0 0 3px rgb(73, 146, 214, 0.22);
 }
 
 .trustlytics-status {
@@ -142,17 +142,17 @@
 
 .trustlytics-badge--on {
   color: var(--tl-success);
-  background: rgb(45 138 138 / 14%);
+  background: rgb(45, 138, 138, 0.14);
 }
 
 .trustlytics-badge--paused {
   color: var(--tl-paused);
-  background: rgb(154 103 0 / 14%);
+  background: rgb(154, 103, 0, 0.14);
 }
 
 .trustlytics-badge--off {
   color: var(--tl-muted);
-  background: rgb(136 150 168 / 16%);
+  background: rgb(136, 150, 168, 0.16);
 }
 
 .trustlytics-status-text {
