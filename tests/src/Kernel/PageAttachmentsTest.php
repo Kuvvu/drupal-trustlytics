@@ -7,12 +7,14 @@ namespace Drupal\Tests\trustlytics\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the frontend <head> attachment and role/route exclusions.
  *
  * @group trustlytics
  */
+#[RunTestsInSeparateProcesses]
 final class PageAttachmentsTest extends KernelTestBase {
 
   /**
@@ -67,7 +69,7 @@ final class PageAttachmentsTest extends KernelTestBase {
     ], $head_items[0][0]['#attributes']);
 
     $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
-    $this->assertContains('route.is_admin', $attachments['#cache']['contexts'] ?? []);
+    $this->assertContains('route.name', $attachments['#cache']['contexts'] ?? []);
   }
 
   /**

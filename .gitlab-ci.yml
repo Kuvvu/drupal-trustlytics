@@ -5,3 +5,7 @@ include:
       - '/includes/include.drupalci.main.yml'
       - '/includes/include.drupalci.variables.yml'
       - '/includes/include.drupalci.workflows.yml'
+
+variables:
+  _CSPELL_WORDS: 'cookieless,DSGVO,FADP,fineprint,IDNA,Kuvvu,mller,müller'
+  _CSPELL_IGNORE_PATHS: 'translations/**'

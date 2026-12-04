@@ -7,7 +7,6 @@ namespace Drupal\trustlytics\EventSubscriber;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Render\AttachmentsInterface;
 use Drupal\csp\CspEvents;
-use Drupal\csp\Event\PolicyAlterEvent;
 use Drupal\trustlytics\Service\DomainNormalizer;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
@@ -48,10 +47,17 @@ final class TrustlyticsCspSubscriber implements EventSubscriberInterface {
   /**
    * Appends the Trustlytics origin to script-src and connect-src when active.
    *
-   * @param \Drupal\csp\Event\PolicyAlterEvent $alterEvent
-   *   The CSP policy alter event.
+   * Uses `object` instead of `PolicyAlterEvent` so static analysis succeeds
+   * when the optional contributed `csp` module is not installed.
+   *
+   * @param object $alterEvent
+   *   The CSP policy alter event instance.
    */
-  public function onCspPolicyAlter(PolicyAlterEvent $alterEvent): void {
+  public function onCspPolicyAlter(object $alterEvent): void {
+    if (!method_exists($alterEvent, 'getResponse') || !method_exists($alterEvent, 'getPolicy')) {
+      return;
+    }
+
     $response = $alterEvent->getResponse();
     if (!$response instanceof AttachmentsInterface) {
       return;
@@ -69,6 +75,10 @@ final class TrustlyticsCspSubscriber implements EventSubscriberInterface {
     }
 
     $policy = $alterEvent->getPolicy();
+    if (!is_object($policy) || !method_exists($policy, 'fallbackAwareAppendIfEnabled')) {
+      return;
+    }
+
     $policy->fallbackAwareAppendIfEnabled('script-src', [$origin]);
     $policy->fallbackAwareAppendIfEnabled('script-src-elem', [$origin]);
     $policy->fallbackAwareAppendIfEnabled('connect-src', [$origin]);

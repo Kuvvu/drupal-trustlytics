@@ -41,10 +41,10 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typed_config_manager,
-    private readonly DomainNormalizer $domainNormalizer,
-    private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly ModuleExtensionList $moduleExtensionList,
-    private readonly FileUrlGeneratorInterface $fileUrlGenerator,
+    protected DomainNormalizer $domainNormalizer,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected ModuleExtensionList $moduleExtensionList,
+    protected FileUrlGeneratorInterface $fileUrlGenerator,
   ) {
     parent::__construct($config_factory, $typed_config_manager);
   }

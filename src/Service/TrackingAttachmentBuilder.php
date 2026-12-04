@@ -65,7 +65,7 @@ final class TrackingAttachmentBuilder {
     }
 
     // Never track Drupal administration routes or content previews.
-    $cacheability->addCacheContexts(['route.is_admin']);
+    $cacheability->addCacheContexts(['route.name']);
     if ($this->adminContext->isAdminRoute() || $this->isPreviewRoute()) {
       $cacheability->applyTo($attachments);
       return;

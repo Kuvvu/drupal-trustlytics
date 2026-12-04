@@ -74,7 +74,7 @@ Features enabled out of the box:
   default so internal team visits do not skew your reports, while still counting
   logged-in customers (`authenticated`). Customize excluded roles anytime on the
   settings page.
-- **Cache-friendly:** Attaches `config:trustlytics.settings`, `route.is_admin`,
+- **Cache-friendly:** Attaches `config:trustlytics.settings`, `route.name`,
   and `user.roles` cacheability metadata so changes take effect immediately
   without manual cache rebuilds.
 - **Multilingual UI:** Interface translations included in **English**,

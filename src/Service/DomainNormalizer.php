@@ -34,7 +34,7 @@ final class DomainNormalizer {
       return $this->normalizeDomain($matches[1]);
     }
 
-    // Reject HTML markup or multi-token text that lacked a data-domain attribute.
+    // Reject HTML markup or multi-token text without a data-domain attribute.
     if (preg_match('/[\s<>]/', $trimmed) === 1) {
       return '';
     }
@@ -141,7 +141,7 @@ final class DomainNormalizer {
   }
 
   /**
-   * Extracts the HTTPS origin (scheme + host + optional port) from a script URL.
+   * Extracts the HTTPS origin (scheme, host, optional port) from a script URL.
    *
    * @param string $url
    *   The tracking script URL.
