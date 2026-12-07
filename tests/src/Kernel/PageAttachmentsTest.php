@@ -142,7 +142,7 @@ final class PageAttachmentsTest extends KernelTestBase {
     ]);
 
     $form_builder->submitForm(TrustlyticsSettingsForm::class, $form_state);
-    $this->assertEmpty($form_state->getErrors());
+    $this->assertSame([], array_map('strval', $form_state->getErrors()));
 
     $config = $this->config('trustlytics.settings');
     $this->assertSame('kuvvu.ch', $config->get('domain'));

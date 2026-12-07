@@ -244,7 +244,11 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       'enabled' => [
         '#type' => 'checkbox',
         '#title' => $this->t('Enable tracking on this site'),
-        '#config_target' => 'trustlytics.settings:enabled',
+        '#config_target' => new ConfigTarget(
+          'trustlytics.settings',
+          'enabled',
+          toConfig: [self::class, 'toBool'],
+        ),
         '#description' => $this->t('Uncheck to temporarily pause tracking (for example on local or staging environments) without removing your domain.'),
       ],
       'excluded_roles' => [
@@ -348,6 +352,19 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
    */
   public static function snippetToDomain(mixed $value): string {
     return (new DomainNormalizer())->extractDomain((string) ($value ?? ''));
+  }
+
+  /**
+   * Converts the submitted checkbox value to a strict boolean.
+   *
+   * @param mixed $value
+   *   The submitted checkbox value.
+   *
+   * @return bool
+   *   The boolean configuration value.
+   */
+  public static function toBool(mixed $value): bool {
+    return (bool) $value;
   }
 
   /**
