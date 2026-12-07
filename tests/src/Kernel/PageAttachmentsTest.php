@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\trustlytics\Kernel;
 
+use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\trustlytics\Form\TrustlyticsSettingsForm;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests the frontend <head> attachment and role/route exclusions.
+ * Tests the frontend <head> attachment, role exclusions, and settings form.
  *
  * @group trustlytics
  */
@@ -36,11 +38,28 @@ final class PageAttachmentsTest extends KernelTestBase {
   }
 
   /**
+   * Invokes hook_page_attachments() through Drupal's module handler.
+   *
+   * @param array<string, mixed> $attachments
+   *   The page attachments render array.
+   */
+  private function invokePageAttachments(array &$attachments): void {
+    $this->container->get('module_handler')->invokeAllWith(
+      'page_attachments',
+      static function (callable $hook, string $module) use (&$attachments): void {
+        if ($module === 'trustlytics') {
+          $hook($attachments);
+        }
+      }
+    );
+  }
+
+  /**
    * Tests that no script is attached when no domain is configured yet.
    */
   public function testInactiveWithoutDomain(): void {
     $attachments = [];
-    trustlytics_page_attachments($attachments);
+    $this->invokePageAttachments($attachments);
 
     $this->assertArrayNotHasKey('#attached', $attachments);
     $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
@@ -56,7 +75,7 @@ final class PageAttachmentsTest extends KernelTestBase {
       ->save();
 
     $attachments = [];
-    trustlytics_page_attachments($attachments);
+    $this->invokePageAttachments($attachments);
 
     $head_items = $attachments['#attached']['html_head'] ?? [];
     $this->assertCount(1, $head_items);
@@ -97,10 +116,38 @@ final class PageAttachmentsTest extends KernelTestBase {
       ->save();
 
     $attachments = [];
-    trustlytics_page_attachments($attachments);
+    $this->invokePageAttachments($attachments);
 
     $this->assertArrayNotHasKey('#attached', $attachments);
     $this->assertContains('user.roles', $attachments['#cache']['contexts'] ?? []);
+  }
+
+  /**
+   * Tests saving settings via TrustlyticsSettingsForm and #config_target.
+   */
+  public function testSettingsFormConfigTargetSubmission(): void {
+    Role::create([
+      'id' => 'administrator',
+      'label' => 'Administrator',
+    ])->save();
+
+    $form_builder = $this->container->get('form_builder');
+    $form_state = (new FormState())->setValues([
+      'tracking_code' => '<script defer data-domain="WWW.KUVVU.CH" src="https://app.trustlytics.ch/tl.js"></script>',
+      'enabled' => 1,
+      'excluded_roles' => [
+        'administrator' => 'administrator',
+        'authenticated' => 0,
+      ],
+    ]);
+
+    $form_builder->submitForm(TrustlyticsSettingsForm::class, $form_state);
+    $this->assertEmpty($form_state->getErrors());
+
+    $config = $this->config('trustlytics.settings');
+    $this->assertSame('kuvvu.ch', $config->get('domain'));
+    $this->assertTrue($config->get('enabled'));
+    $this->assertSame(['administrator'], $config->get('excluded_roles'));
   }
 
 }

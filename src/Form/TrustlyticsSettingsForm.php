@@ -12,7 +12,9 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\File\FileUrlGeneratorInterface;
 use Drupal\Core\Form\ConfigFormBase;
+use Drupal\Core\Form\ConfigTarget;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Form\RedundantEditableConfigNamesTrait;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\trustlytics\Service\DomainNormalizer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -21,6 +23,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * Configuration form for Trustlytics Analytics settings.
  */
 final class TrustlyticsSettingsForm extends ConfigFormBase {
+
+  use RedundantEditableConfigNamesTrait;
 
   /**
    * Constructs a TrustlyticsSettingsForm object.
@@ -73,26 +77,11 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
   /**
    * {@inheritdoc}
    */
-  protected function getEditableConfigNames(): array {
-    return ['trustlytics.settings'];
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   public function buildForm(array $form, FormStateInterface $form_state): array {
-    // Use override-aware config for displaying live status (e.g. settings.php),
-    // and editable config for form default values.
+    // Use override-aware config for displaying live status (e.g. settings.php).
     $effective_config = $this->configFactory()->get('trustlytics.settings');
-    $editable_config = $this->config('trustlytics.settings');
-
-    $stored_domain = $this->domainNormalizer->normalizeDomain((string) ($editable_config->get('domain') ?? ''));
     $effective_domain = $this->domainNormalizer->normalizeDomain((string) ($effective_config->get('domain') ?? ''));
     $effective_enabled = (bool) $effective_config->get('enabled');
-    $script_url = $this->domainNormalizer->sanitizeScriptUrl((string) ($editable_config->get('script_url') ?? ''));
-    if ($script_url === '') {
-      $script_url = DomainNormalizer::DEFAULT_SCRIPT_URL;
-    }
 
     $logo_rel_path = $this->moduleExtensionList->getPath('trustlytics') . '/images/trustlytics-logo.svg';
     $logo_url = $this->fileUrlGenerator->generateString($logo_rel_path);
@@ -103,6 +92,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     // Brand header.
     $form['header'] = [
       '#type' => 'container',
+      '#weight' => 10,
       '#attributes' => ['class' => ['trustlytics-header']],
       'logo' => [
         '#type' => 'html_tag',
@@ -134,6 +124,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     // Status card.
     $form['status_card'] = [
       '#type' => 'container',
+      '#weight' => 20,
       '#attributes' => ['class' => ['trustlytics-card']],
     ];
 
@@ -188,14 +179,11 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     }
 
     // Tracking snippet input card.
-    $reconstructed_snippet = $stored_domain !== ''
-      ? sprintf('<script defer data-domain="%s" src="%s"></script>', $stored_domain, $script_url)
-      : '';
-
     $example_snippet = Html::escape('<script defer data-domain="YOUR-DOMAIN.CH" src="https://app.trustlytics.ch/tl.js"></script>');
 
     $form['code_card'] = [
       '#type' => 'container',
+      '#weight' => 30,
       '#attributes' => ['class' => ['trustlytics-card']],
       'heading' => [
         '#type' => 'html_tag',
@@ -216,7 +204,12 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
         '#type' => 'textarea',
         '#title' => $this->t('Trustlytics tracking code'),
         '#title_display' => 'invisible',
-        '#default_value' => $reconstructed_snippet,
+        '#config_target' => new ConfigTarget(
+          'trustlytics.settings',
+          'domain',
+          fromConfig: [self::class, 'domainToSnippet'],
+          toConfig: [self::class, 'snippetToDomain'],
+        ),
         '#rows' => 4,
         '#attributes' => [
           'class' => ['trustlytics-textarea'],
@@ -238,13 +231,9 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       $role_options[$role_id] = $role->label();
     }
 
-    $configured_roles = $editable_config->get('excluded_roles');
-    $default_roles = is_array($configured_roles)
-      ? array_values(array_intersect($configured_roles, array_keys($role_options)))
-      : [];
-
     $form['options_card'] = [
       '#type' => 'container',
+      '#weight' => 40,
       '#attributes' => ['class' => ['trustlytics-card']],
       'heading' => [
         '#type' => 'html_tag',
@@ -255,27 +244,19 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       'enabled' => [
         '#type' => 'checkbox',
         '#title' => $this->t('Enable tracking on this site'),
-        '#default_value' => (bool) $editable_config->get('enabled'),
+        '#config_target' => 'trustlytics.settings:enabled',
         '#description' => $this->t('Uncheck to temporarily pause tracking (for example on local or staging environments) without removing your domain.'),
       ],
       'excluded_roles' => [
         '#type' => 'checkboxes',
         '#title' => $this->t('Do not count visits from these user roles'),
         '#options' => $role_options,
-        '#default_value' => $default_roles,
+        '#config_target' => new ConfigTarget(
+          'trustlytics.settings',
+          'excluded_roles',
+          toConfig: [self::class, 'filterExcludedRoles'],
+        ),
         '#description' => $this->t('Visits from selected roles will not load the tracking script. Administration pages and content previews are always excluded automatically.'),
-      ],
-    ];
-
-    // Submit button inside options/form flow.
-    $form['actions'] = [
-      '#type' => 'actions',
-      '#attributes' => ['class' => ['trustlytics-actions']],
-      'submit' => [
-        '#type' => 'submit',
-        '#value' => $this->t('Save changes'),
-        '#button_type' => 'primary',
-        '#attributes' => ['class' => ['trustlytics-button']],
       ],
     ];
 
@@ -284,6 +265,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     $safe_privacy_url = UrlHelper::stripDangerousProtocols($raw_privacy_url);
     $form['privacy_card'] = [
       '#type' => 'container',
+      '#weight' => 60,
       '#attributes' => ['class' => ['trustlytics-card', 'trustlytics-card--muted']],
       'note' => [
         '#type' => 'html_tag',
@@ -302,11 +284,18 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     $form['footer'] = [
       '#type' => 'html_tag',
       '#tag' => 'footer',
+      '#weight' => 70,
       '#value' => (string) $this->t('© @years Kuvvu GmbH, Trustlytics by Kuvvu.', [
         '@years' => '2023–' . gmdate('Y'),
       ]),
       '#attributes' => ['class' => ['trustlytics-footer']],
     ];
+
+    $form = parent::buildForm($form, $form_state);
+    $form['actions']['#weight'] = 50;
+    $form['actions']['#attributes']['class'][] = 'trustlytics-actions';
+    $form['actions']['submit']['#value'] = $this->t('Save changes');
+    $form['actions']['submit']['#attributes']['class'][] = 'trustlytics-button';
 
     return $form;
   }
@@ -315,57 +304,70 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
-    parent::validateForm($form, $form_state);
-
     $raw_code = trim((string) $form_state->getValue('tracking_code'));
-    if ($raw_code === '') {
-      $form_state->set('normalized_domain', '');
-      return;
-    }
-
-    $domain = $this->domainNormalizer->extractDomain($raw_code);
-    if ($domain === '') {
+    if ($raw_code !== '' && $this->domainNormalizer->extractDomain($raw_code) === '') {
       $form_state->setErrorByName(
         'tracking_code',
         $this->t('We could not find a valid domain in that code. Please copy the full tracking code from your Trustlytics account and paste it again.')
       );
-      return;
     }
 
-    $form_state->set('normalized_domain', $domain);
+    parent::validateForm($form, $form_state);
   }
 
   /**
-   * {@inheritdoc}
+   * Formats a stored domain as a display snippet for the form textarea.
+   *
+   * @param mixed $domain
+   *   The stored domain value from configuration.
+   *
+   * @return string
+   *   A reconstructed `<script>` tag, or an empty string if unset.
    */
-  public function submitForm(array &$form, FormStateInterface $form_state): void {
-    $domain = (string) ($form_state->get('normalized_domain') ?? '');
-    $enabled = (bool) $form_state->getValue('enabled');
-
-    $raw_roles = $form_state->getValue('excluded_roles');
-    $excluded_roles = is_array($raw_roles)
-      ? array_values(array_filter($raw_roles, static fn(mixed $v): bool => is_string($v) && $v !== ''))
-      : [];
-
-    $this->config('trustlytics.settings')
-      ->set('domain', $domain)
-      ->set('enabled', $enabled)
-      ->set('excluded_roles', $excluded_roles)
-      ->save();
-
-    if ($domain === '') {
-      $this->messenger()->addStatus($this->t('Saved. The tracking code has been removed and tracking is now inactive.'));
+  public static function domainToSnippet(mixed $domain): string {
+    $normalized = (new DomainNormalizer())->normalizeDomain((string) ($domain ?? ''));
+    if ($normalized === '') {
+      return '';
     }
-    elseif ($enabled) {
-      $this->messenger()->addStatus($this->t('Saved. Trustlytics is now counting visits for @domain.', [
-        '@domain' => $domain,
-      ]));
+
+    return sprintf(
+      '<script defer data-domain="%s" src="%s"></script>',
+      $normalized,
+      DomainNormalizer::DEFAULT_SCRIPT_URL
+    );
+  }
+
+  /**
+   * Extracts and normalizes a domain from the submitted textarea value.
+   *
+   * @param mixed $value
+   *   The raw tracking snippet or domain submitted in the form.
+   *
+   * @return string
+   *   The normalized ASCII/Punycode domain, or an empty string if empty.
+   */
+  public static function snippetToDomain(mixed $value): string {
+    return (new DomainNormalizer())->extractDomain((string) ($value ?? ''));
+  }
+
+  /**
+   * Filters unchecked role values from the checkboxes form element.
+   *
+   * @param mixed $value
+   *   The submitted checkboxes value.
+   *
+   * @return string[]
+   *   A sequential list of selected role machine names.
+   */
+  public static function filterExcludedRoles(mixed $value): array {
+    if (!is_array($value)) {
+      return [];
     }
-    else {
-      $this->messenger()->addStatus($this->t('Saved. Domain @domain is stored, and tracking is currently paused.', [
-        '@domain' => $domain,
-      ]));
-    }
+
+    return array_values(array_filter(
+      $value,
+      static fn(mixed $role_id): bool => is_string($role_id) && $role_id !== ''
+    ));
   }
 
 }

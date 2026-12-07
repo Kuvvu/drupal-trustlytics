@@ -2,6 +2,8 @@ services:
   trustlytics.domain_normalizer:
     class: Drupal\trustlytics\Service\DomainNormalizer
 
+  Drupal\trustlytics\Service\DomainNormalizer: '@trustlytics.domain_normalizer'
+
   trustlytics.tracking_attachment_builder:
     class: Drupal\trustlytics\Service\TrackingAttachmentBuilder
     arguments:
@@ -10,3 +12,9 @@ services:
       - '@current_route_match'
       - '@current_user'
       - '@trustlytics.domain_normalizer'
+
+  Drupal\trustlytics\Service\TrackingAttachmentBuilder: '@trustlytics.tracking_attachment_builder'
+
+  Drupal\trustlytics\Hook\TrustlyticsHooks:
+    class: Drupal\trustlytics\Hook\TrustlyticsHooks
+    autowire: true
