@@ -137,7 +137,6 @@ final class PageAttachmentsTest extends KernelTestBase {
       'enabled' => 1,
       'excluded_roles' => [
         'administrator' => 'administrator',
-        'authenticated' => 0,
       ],
     ]);
 
