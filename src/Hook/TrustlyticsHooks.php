@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\trustlytics\Hook;
 
-use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -23,12 +22,9 @@ final class TrustlyticsHooks {
    *
    * @param \Drupal\trustlytics\Service\TrackingAttachmentBuilder $trackingAttachmentBuilder
    *   The tracking attachment builder service.
-   * @param \Drupal\Core\Extension\ModuleExtensionList $moduleExtensionList
-   *   The module extension list.
    */
   public function __construct(
     private readonly TrackingAttachmentBuilder $trackingAttachmentBuilder,
-    private readonly ModuleExtensionList $moduleExtensionList,
   ) {}
 
   /**
@@ -59,21 +55,6 @@ final class TrustlyticsHooks {
     $output .= '</ol>';
 
     return $output;
-  }
-
-  /**
-   * Implements hook_locale_translation_projects_alter().
-   */
-  #[Hook('locale_translation_projects_alter')]
-  public function localeTranslationProjectsAlter(array &$projects): void {
-    // Ensure bundled translations are found regardless of whether the module
-    // was placed in modules/contrib/trustlytics or modules/custom/trustlytics.
-    if (!isset($projects['trustlytics'])) {
-      return;
-    }
-
-    $module_path = $this->moduleExtensionList->getPath('trustlytics');
-    $projects['trustlytics']['info']['interface translation server pattern'] = $module_path . '/translations/%language.po';
   }
 
 }

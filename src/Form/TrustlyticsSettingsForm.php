@@ -310,10 +310,18 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     $raw_code = trim((string) $form_state->getValue('tracking_code'));
     if ($raw_code !== '' && $this->domainNormalizer->extractDomain($raw_code) === '') {
-      $form_state->setErrorByName(
-        'tracking_code',
-        $this->t('We could not find a valid domain in that code. Please copy the full tracking code from your Trustlytics account and paste it again.')
-      );
+      if ($this->domainNormalizer->requiresIntlExtension($raw_code)) {
+        $form_state->setErrorByName(
+          'tracking_code',
+          $this->t('Internationalized (IDN) domains such as müller.ch require the PHP intl extension on the server. Enable ext-intl or enter the Punycode domain (for example xn--mller-kva.ch) directly.')
+        );
+      }
+      else {
+        $form_state->setErrorByName(
+          'tracking_code',
+          $this->t('We could not find a valid domain in that code. Please copy the full tracking code from your Trustlytics account and paste it again.')
+        );
+      }
     }
 
     parent::validateForm($form, $form_state);

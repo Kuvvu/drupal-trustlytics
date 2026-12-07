@@ -26,11 +26,3 @@ function trustlytics_page_attachments(array &$attachments): void {
 function trustlytics_help(string $route_name, RouteMatchInterface $route_match): string {
   return \Drupal::service(TrustlyticsHooks::class)->help($route_name, $route_match);
 }
-
-/**
- * Implements hook_locale_translation_projects_alter().
- */
-#[LegacyHook]
-function trustlytics_locale_translation_projects_alter(array &$projects): void {
-  \Drupal::service(TrustlyticsHooks::class)->localeTranslationProjectsAlter($projects);
-}

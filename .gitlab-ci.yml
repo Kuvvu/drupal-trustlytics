@@ -8,4 +8,3 @@ include:
 
 variables:
   _CSPELL_WORDS: 'cookieless,DSGVO,FADP,fineprint,IDNA,Kuvvu,mller,müller'
-  _CSPELL_IGNORE_PATHS: 'translations/**'

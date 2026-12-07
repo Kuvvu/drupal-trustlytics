@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Drupal\Tests\trustlytics\Kernel;
 
 use Drupal\Core\Form\FormState;
+use Drupal\Core\Routing\AdminContext;
+use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\trustlytics\Form\TrustlyticsSettingsForm;
+use Drupal\trustlytics\Service\TrackingAttachmentBuilder;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests the frontend <head> attachment, role exclusions, and settings form.
+ * Tests the frontend <head> attachment, exclusions, and settings form.
  *
  * @group trustlytics
  */
@@ -66,6 +69,24 @@ final class PageAttachmentsTest extends KernelTestBase {
   }
 
   /**
+   * Tests that no script is attached when tracking is disabled.
+   */
+  public function testDisabledDoesNotAttachScript(): void {
+    $this->config('trustlytics.settings')
+      ->set('domain', 'example.ch')
+      ->set('enabled', FALSE)
+      ->save();
+
+    $attachments = [];
+    $this->invokePageAttachments($attachments);
+
+    $this->assertArrayNotHasKey('#attached', $attachments);
+    $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
+    $this->assertNotContains('route.name', $attachments['#cache']['contexts'] ?? []);
+    $this->assertNotContains('user.roles', $attachments['#cache']['contexts'] ?? []);
+  }
+
+  /**
    * Tests script attachment for anonymous visitors once a domain is saved.
    */
   public function testAnonymousFrontendAttachment(): void {
@@ -87,6 +108,70 @@ final class PageAttachmentsTest extends KernelTestBase {
       'src' => 'https://app.trustlytics.ch/tl.js',
     ], $head_items[0][0]['#attributes']);
 
+    $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
+    $this->assertContains('route.name', $attachments['#cache']['contexts'] ?? []);
+  }
+
+  /**
+   * Tests that administration routes are excluded from tracking.
+   */
+  public function testAdminRouteDoesNotAttachScript(): void {
+    $this->config('trustlytics.settings')
+      ->set('domain', 'example.ch')
+      ->set('enabled', TRUE)
+      ->set('excluded_roles', [])
+      ->save();
+
+    $admin_context = $this->createMock(AdminContext::class);
+    $admin_context->method('isAdminRoute')->willReturn(TRUE);
+
+    $route_match = $this->createMock(RouteMatchInterface::class);
+    $route_match->method('getRouteName')->willReturn('trustlytics.settings');
+
+    $builder = new TrackingAttachmentBuilder(
+      $this->container->get('config.factory'),
+      $admin_context,
+      $route_match,
+      $this->container->get('current_user'),
+      $this->container->get('trustlytics.domain_normalizer'),
+    );
+
+    $attachments = [];
+    $builder->attach($attachments);
+
+    $this->assertArrayNotHasKey('#attached', $attachments);
+    $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
+    $this->assertContains('route.name', $attachments['#cache']['contexts'] ?? []);
+  }
+
+  /**
+   * Tests that content preview routes are excluded from tracking.
+   */
+  public function testPreviewRouteDoesNotAttachScript(): void {
+    $this->config('trustlytics.settings')
+      ->set('domain', 'example.ch')
+      ->set('enabled', TRUE)
+      ->set('excluded_roles', [])
+      ->save();
+
+    $admin_context = $this->createMock(AdminContext::class);
+    $admin_context->method('isAdminRoute')->willReturn(FALSE);
+
+    $route_match = $this->createMock(RouteMatchInterface::class);
+    $route_match->method('getRouteName')->willReturn('entity.node.preview');
+
+    $builder = new TrackingAttachmentBuilder(
+      $this->container->get('config.factory'),
+      $admin_context,
+      $route_match,
+      $this->container->get('current_user'),
+      $this->container->get('trustlytics.domain_normalizer'),
+    );
+
+    $attachments = [];
+    $builder->attach($attachments);
+
+    $this->assertArrayNotHasKey('#attached', $attachments);
     $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
     $this->assertContains('route.name', $attachments['#cache']['contexts'] ?? []);
   }

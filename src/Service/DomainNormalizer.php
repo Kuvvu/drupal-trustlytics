@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\trustlytics\Service;
 
+use Drupal\Component\Utility\UrlHelper;
+
 /**
  * Extracts, normalizes and validates Trustlytics tracking domains and URLs.
  */
@@ -24,22 +26,36 @@ final class DomainNormalizer {
    *   The normalized ASCII/Punycode domain, or an empty string if invalid.
    */
   public function extractDomain(string $input): string {
-    $trimmed = trim($input);
-    if ($trimmed === '') {
+    $candidate = $this->extractCandidate($input);
+    if ($candidate === '') {
       return '';
     }
 
-    // Extract data-domain="..." or data-domain='...' from a pasted snippet.
-    if (preg_match('/data-domain\s*=\s*["\']([^"\']+)["\']/i', $trimmed, $matches) === 1) {
-      return $this->normalizeDomain($matches[1]);
+    return $this->normalizeDomain($candidate);
+  }
+
+  /**
+   * Checks whether the input contains an IDN domain that requires ext-intl.
+   *
+   * @param string $input
+   *   The raw user input (snippet, URL, or bare domain).
+   *
+   * @return bool
+   *   TRUE if the input has non-ASCII hostname characters and ext-intl is
+   *   unavailable, FALSE otherwise.
+   */
+  public function requiresIntlExtension(string $input): bool {
+    if (function_exists('idn_to_ascii') && defined('INTL_IDNA_VARIANT_UTS46')) {
+      return FALSE;
     }
 
-    // Reject HTML markup or multi-token text without a data-domain attribute.
-    if (preg_match('/[\s<>]/', $trimmed) === 1) {
-      return '';
+    $candidate = $this->extractCandidate($input);
+    if ($candidate === '') {
+      return FALSE;
     }
 
-    return $this->normalizeDomain($trimmed);
+    $host = $this->stripHostDecorations($candidate);
+    return $host !== '' && preg_match('/[^\x20-\x7e]/', $host) === 1;
   }
 
   /**
@@ -56,39 +72,7 @@ final class DomainNormalizer {
    *   The normalized hostname, or an empty string if invalid.
    */
   public function normalizeDomain(string $domain): string {
-    $value = trim($domain);
-    if ($value === '') {
-      return '';
-    }
-
-    $value = function_exists('mb_strtolower')
-      ? mb_strtolower($value, 'UTF-8')
-      : strtolower($value);
-
-    // Strip URL scheme (e.g. https://example.ch/path) or protocol-relative //.
-    if (str_contains($value, '://')) {
-      $host = parse_url($value, PHP_URL_HOST);
-      $value = is_string($host) ? $host : '';
-    }
-    elseif (str_starts_with($value, '//')) {
-      $host = parse_url('https:' . $value, PHP_URL_HOST);
-      $value = is_string($host) ? $host : '';
-    }
-    else {
-      // Strip path, query string, or fragment.
-      $value = (string) preg_replace('~[/?#].*$~', '', $value);
-      // Strip port suffix if present.
-      $colon_pos = strpos($value, ':');
-      if ($colon_pos !== FALSE) {
-        $value = substr($value, 0, $colon_pos);
-      }
-    }
-
-    $value = trim($value, '.');
-    if (str_starts_with($value, 'www.') && strlen($value) > 4) {
-      $value = substr($value, 4);
-    }
-
+    $value = $this->stripHostDecorations($domain);
     if ($value === '') {
       return '';
     }
@@ -133,7 +117,15 @@ final class DomainNormalizer {
       $trimmed = self::DEFAULT_SCRIPT_URL;
     }
 
-    if (preg_match('#^https://[a-z0-9.-]+(?::\d+)?/\S+$#i', $trimmed) !== 1) {
+    if (!str_starts_with(strtolower($trimmed), 'https://')) {
+      return '';
+    }
+
+    if (!UrlHelper::isValid($trimmed, TRUE)) {
+      return '';
+    }
+
+    if (preg_match('/["\'<>]/', $trimmed) === 1) {
       return '';
     }
 
@@ -166,6 +158,68 @@ final class DomainNormalizer {
     }
 
     return $origin;
+  }
+
+  /**
+   * Extracts a raw domain candidate from a pasted snippet or single token.
+   */
+  private function extractCandidate(string $input): string {
+    $trimmed = trim($input);
+    if ($trimmed === '') {
+      return '';
+    }
+
+    // Extract data-domain="..." or data-domain='...' from a pasted snippet.
+    if (preg_match('/data-domain\s*=\s*["\']([^"\']+)["\']/i', $trimmed, $matches) === 1) {
+      return trim($matches[1]);
+    }
+
+    // Reject HTML markup or multi-token text without a data-domain attribute.
+    if (preg_match('/[\s<>]/', $trimmed) === 1) {
+      return '';
+    }
+
+    return $trimmed;
+  }
+
+  /**
+   * Lowercases and strips scheme, path, query, port, dots, and leading www.
+   */
+  private function stripHostDecorations(string $domain): string {
+    $value = trim($domain);
+    if ($value === '') {
+      return '';
+    }
+
+    $value = function_exists('mb_strtolower')
+      ? mb_strtolower($value, 'UTF-8')
+      : strtolower($value);
+
+    // Strip URL scheme (e.g. https://example.ch/path) or protocol-relative //.
+    if (str_contains($value, '://')) {
+      $host = parse_url($value, PHP_URL_HOST);
+      $value = is_string($host) ? $host : '';
+    }
+    elseif (str_starts_with($value, '//')) {
+      $host = parse_url('https:' . $value, PHP_URL_HOST);
+      $value = is_string($host) ? $host : '';
+    }
+    else {
+      // Strip path, query string, or fragment.
+      $value = (string) preg_replace('~[/?#].*$~', '', $value);
+      // Strip port suffix if present.
+      $colon_pos = strpos($value, ':');
+      if ($colon_pos !== FALSE) {
+        $value = substr($value, 0, $colon_pos);
+      }
+    }
+
+    $value = trim($value, '.');
+    if (str_starts_with($value, 'www.') && strlen($value) > 4) {
+      $value = substr($value, 4);
+    }
+
+    return $value;
   }
 
 }

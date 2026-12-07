@@ -77,8 +77,8 @@ Features enabled out of the box:
 - **Cache-friendly:** Attaches `config:trustlytics.settings`, `route.name`,
   and `user.roles` cacheability metadata so changes take effect immediately
   without manual cache rebuilds.
-- **Multilingual UI:** Interface translations included in **English**,
-  **German (`de`)**, **French (`fr`)**, and **Italian (`it`)**.
+- **Multilingual UI:** All user-facing strings are translatable via
+  [localize.drupal.org](https://localize.drupal.org/translate/projects/trustlytics).
 
 
 ## Staging and multi-environment setups

@@ -128,6 +128,14 @@ final class DomainNormalizerTest extends UnitTestCase {
       '',
       $this->normalizer->sanitizeScriptUrl('javascript:alert(1)')
     );
+    $this->assertSame(
+      '',
+      $this->normalizer->sanitizeScriptUrl('https://app.trustlytics.ch/tl.js" onclick="alert(1)')
+    );
+    $this->assertSame(
+      '',
+      $this->normalizer->sanitizeScriptUrl('https://app.trustlytics.ch/<script>')
+    );
   }
 
 }

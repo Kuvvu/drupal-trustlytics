@@ -4,5 +4,3 @@ description: 'Adds the cookieless Trustlytics tracking code to your Drupal site 
 package: Statistics
 core_version_requirement: ^10.3 || ^11
 configure: trustlytics.settings
-'interface translation project': trustlytics
-'interface translation server pattern': modules/contrib/trustlytics/translations/%language.po
