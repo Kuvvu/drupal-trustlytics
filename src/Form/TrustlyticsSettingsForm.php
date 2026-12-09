@@ -83,7 +83,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     $effective_domain = $this->domainNormalizer->normalizeDomain((string) ($effective_config->get('domain') ?? ''));
     $effective_enabled = (bool) $effective_config->get('enabled');
 
-    $logo_rel_path = $this->moduleExtensionList->getPath('trustlytics') . '/images/trustlytics-logo.svg';
+    $logo_rel_path = $this->moduleExtensionList->getPath('trustlytics') . '/images/trustlytics-logo.png';
     $logo_url = $this->fileUrlGenerator->generateString($logo_rel_path);
 
     $form['#attached']['library'][] = 'trustlytics/admin';

@@ -48,12 +48,13 @@ final class TrackingAttachmentBuilder {
   /**
    * Attaches the Trustlytics `<script>` tag to `<head>` when applicable.
    *
-   * @param array<string, mixed> $attachments
+   * @param array $attachments
    *   The page attachments render array passed to hook_page_attachments().
    */
   public function attach(array &$attachments): void {
     $config = $this->configFactory->get('trustlytics.settings');
-    $cacheability = CacheableMetadata::createFromObject($config);
+    $cacheability = CacheableMetadata::createFromRenderArray($attachments)
+      ->merge(CacheableMetadata::createFromObject($config));
 
     $enabled = (bool) $config->get('enabled');
     $domain = $this->domainNormalizer->normalizeDomain((string) ($config->get('domain') ?? ''));

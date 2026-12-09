@@ -43,7 +43,7 @@ final class PageAttachmentsTest extends KernelTestBase {
   /**
    * Invokes hook_page_attachments() through Drupal's module handler.
    *
-   * @param array<string, mixed> $attachments
+   * @param array $attachments
    *   The page attachments render array.
    */
   private function invokePageAttachments(array &$attachments): void {
@@ -77,11 +77,16 @@ final class PageAttachmentsTest extends KernelTestBase {
       ->set('enabled', FALSE)
       ->save();
 
-    $attachments = [];
+    $attachments = [
+      '#cache' => [
+        'contexts' => ['session.exists'],
+      ],
+    ];
     $this->invokePageAttachments($attachments);
 
     $this->assertArrayNotHasKey('#attached', $attachments);
     $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
+    $this->assertContains('session.exists', $attachments['#cache']['contexts'] ?? []);
     $this->assertNotContains('route.name', $attachments['#cache']['contexts'] ?? []);
     $this->assertNotContains('user.roles', $attachments['#cache']['contexts'] ?? []);
   }
@@ -95,7 +100,13 @@ final class PageAttachmentsTest extends KernelTestBase {
       ->set('enabled', TRUE)
       ->save();
 
-    $attachments = [];
+    // Seed existing cache metadata (e.g. from big_pipe) to ensure merging.
+    $attachments = [
+      '#cache' => [
+        'contexts' => ['session.exists'],
+        'tags' => ['existing_module:tag'],
+      ],
+    ];
     $this->invokePageAttachments($attachments);
 
     $head_items = $attachments['#attached']['html_head'] ?? [];
@@ -108,7 +119,9 @@ final class PageAttachmentsTest extends KernelTestBase {
       'src' => 'https://app.trustlytics.ch/tl.js',
     ], $head_items[0][0]['#attributes']);
 
+    $this->assertContains('existing_module:tag', $attachments['#cache']['tags'] ?? []);
     $this->assertContains('config:trustlytics.settings', $attachments['#cache']['tags'] ?? []);
+    $this->assertContains('session.exists', $attachments['#cache']['contexts'] ?? []);
     $this->assertContains('route.name', $attachments['#cache']['contexts'] ?? []);
   }
 
