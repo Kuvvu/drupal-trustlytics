@@ -15,7 +15,7 @@
     "dsg",
     "switzerland"
   ],
-  "homepage": "https://www.trustlytics.ch",
+  "homepage": "https://www.drupal.org/project/trustlytics",
   "license": "GPL-2.0-or-later",
   "authors": [
     {
@@ -26,13 +26,12 @@
     }
   ],
   "support": {
-    "docs": "https://www.trustlytics.ch/support/en/settings/tracking-code.html",
-    "source": "https://www.drupal.org/project/trustlytics",
-    "email": "support@trustlytics.ch"
+    "issues": "https://www.drupal.org/project/issues/trustlytics",
+    "source": "https://git.drupalcode.org/project/trustlytics",
+    "docs": "https://www.trustlytics.ch/support/en/settings/tracking-code.html"
   },
   "require": {
-    "php": ">=8.1",
-    "drupal/core": "^10.3 || ^11"
+    "php": ">=8.1"
   },
   "suggest": {
     "ext-intl": "Required to convert internationalized (IDN/Umlaut) domain names to Punycode.",

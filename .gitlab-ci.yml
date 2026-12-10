@@ -7,4 +7,4 @@ include:
       - '/includes/include.drupalci.workflows.yml'
 
 variables:
-  _CSPELL_WORDS: 'cookieless,DSGVO,FADP,fineprint,IDNA,Kuvvu,mller,müller'
+  _CSPELL_WORDS: 'Bertschinger,cookieless,DSGVO,FADP,fineprint,IDNA,Kuvvu,mller,müller,Sandro'

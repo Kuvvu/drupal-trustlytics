@@ -110,5 +110,5 @@ to you.
 
 ## Maintainers
 
-- **Trustlytics by Kuvvu GmbH** — [trustlytics.ch](https://www.trustlytics.ch)
-  (`support@trustlytics.ch`)
+- Sandro Bertschinger - [trustlytics](https://www.drupal.org/u/trustlytics)
+  (Kuvvu GmbH — [trustlytics.ch](https://www.trustlytics.ch))

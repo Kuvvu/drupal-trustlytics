@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\trustlytics\Form;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
@@ -14,6 +15,7 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\ConfigTarget;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\RedundantEditableConfigNamesTrait;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Link;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
@@ -35,6 +37,8 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     protected EntityTypeManagerInterface $entityTypeManager,
     protected ModuleExtensionList $moduleExtensionList,
     protected FileUrlGeneratorInterface $fileUrlGenerator,
+    protected LanguageManagerInterface $languageManager,
+    protected TimeInterface $time,
     TranslationInterface $stringTranslation,
   ) {
     parent::__construct($config_factory, $typed_config_manager);
@@ -52,6 +56,8 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       $container->get('entity_type.manager'),
       $container->get('extension.list.module'),
       $container->get('file_url_generator'),
+      $container->get('language_manager'),
+      $container->get('datetime.time'),
       $container->get('string_translation'),
     );
   }
@@ -155,7 +161,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     ];
 
     if ($effective_domain === '') {
-      $signup_url = Url::fromUri((string) $this->t('https://www.trustlytics.ch/en/index.html'));
+      $signup_url = Url::fromUri($this->getHomepageUrl());
       $form['status_card']['signup'] = [
         '#type' => 'html_tag',
         '#tag' => 'p',
@@ -198,8 +204,8 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
         '#config_target' => new ConfigTarget(
           'trustlytics.settings',
           'domain',
-          fromConfig: [self::class, 'domainToSnippet'],
-          toConfig: [self::class, 'snippetToDomain'],
+          fromConfig: [$this, 'domainToSnippet'],
+          toConfig: [$this, 'snippetToDomain'],
         ),
         '#rows' => 4,
         '#attributes' => [
@@ -252,7 +258,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     ];
 
     // Privacy note & footer.
-    $privacy_url = Url::fromUri((string) $this->t('https://www.trustlytics.ch/en/privacy-policy.html'), [
+    $privacy_url = Url::fromUri($this->getPrivacyPolicyUrl(), [
       'attributes' => [
         'target' => '_blank',
         'rel' => 'noopener noreferrer',
@@ -276,12 +282,13 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       ],
     ];
 
+    $current_year = gmdate('Y', $this->time->getRequestTime());
     $form['footer'] = [
       '#type' => 'html_tag',
       '#tag' => 'footer',
       '#weight' => 70,
       '#value' => $this->t('© @years Kuvvu GmbH, Trustlytics by Kuvvu.', [
-        '@years' => '2023–' . gmdate('Y'),
+        '@years' => '2023–' . $current_year,
       ]),
       '#attributes' => ['class' => ['trustlytics-footer']],
     ];
@@ -327,8 +334,8 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
    * @return string
    *   A reconstructed `<script>` tag, or an empty string if unset.
    */
-  public static function domainToSnippet(mixed $domain): string {
-    $normalized = (new DomainNormalizer())->normalizeDomain((string) ($domain ?? ''));
+  public function domainToSnippet(mixed $domain): string {
+    $normalized = $this->domainNormalizer->normalizeDomain((string) ($domain ?? ''));
     if ($normalized === '') {
       return '';
     }
@@ -351,8 +358,8 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
    * @return string
    *   The normalized ASCII/Punycode domain, or an empty string if empty.
    */
-  public static function snippetToDomain(mixed $value): string {
-    return (new DomainNormalizer())->extractDomain((string) ($value ?? ''));
+  public function snippetToDomain(mixed $value): string {
+    return $this->domainNormalizer->extractDomain((string) ($value ?? ''));
   }
 
   /**
@@ -373,6 +380,30 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       $value,
       static fn(mixed $role_id): bool => is_string($role_id) && $role_id !== ''
     ));
+  }
+
+  /**
+   * Returns the Trustlytics homepage URL matching the active UI language.
+   */
+  private function getHomepageUrl(): string {
+    return match ($this->languageManager->getCurrentLanguage()->getId()) {
+      'de' => 'https://www.trustlytics.ch/',
+      'fr' => 'https://www.trustlytics.ch/fr/index.html',
+      'it' => 'https://www.trustlytics.ch/it/index.html',
+      default => 'https://www.trustlytics.ch/en/index.html',
+    };
+  }
+
+  /**
+   * Returns the Trustlytics privacy policy URL matching the active UI language.
+   */
+  private function getPrivacyPolicyUrl(): string {
+    return match ($this->languageManager->getCurrentLanguage()->getId()) {
+      'de' => 'https://www.trustlytics.ch/datenschutz.html',
+      'fr' => 'https://www.trustlytics.ch/fr/protection-des-donnes.html',
+      'it' => 'https://www.trustlytics.ch/it/informativa-sulla-privacy.html',
+      default => 'https://www.trustlytics.ch/en/privacy-policy.html',
+    };
   }
 
 }

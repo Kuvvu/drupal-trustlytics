@@ -245,6 +245,28 @@ final class PageAttachmentsTest extends KernelTestBase {
     $this->assertSame('kuvvu.ch', $config->get('domain'));
     $this->assertTrue($config->get('enabled'));
     $this->assertSame(['administrator'], $config->get('excluded_roles'));
+
+    // Verify the form builds with the saved domain formatted as a snippet.
+    $built_form = $form_builder->getForm(TrustlyticsSettingsForm::class);
+    $this->assertSame(
+      '<script defer data-domain="kuvvu.ch" src="https://app.trustlytics.ch/tl.js"></script>',
+      $built_form['code_card']['tracking_code']['#default_value']
+    );
+  }
+
+  /**
+   * Tests hook_help() via the autowired TrustlyticsHooks service.
+   */
+  public function testHelpHook(): void {
+    $route_match = $this->createMock(RouteMatchInterface::class);
+    $output = $this->container->get('module_handler')->invoke(
+      'trustlytics',
+      'help',
+      ['help.page.trustlytics', $route_match]
+    );
+    $this->assertIsString($output);
+    $this->assertStringContainsString('Trustlytics Analytics', $output);
+    $this->assertStringContainsString('/admin/config/services/trustlytics', $output);
   }
 
 }
