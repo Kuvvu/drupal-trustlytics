@@ -340,7 +340,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       return '';
     }
 
-    return FormattableMarkup::placeholderFormat(
+    return (string) new FormattableMarkup(
       '<script defer data-domain="@domain" src="@src"></script>',
       [
         '@domain' => $normalized,
