@@ -7,6 +7,7 @@ namespace Drupal\trustlytics\Hook;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Url;
 use Drupal\trustlytics\Service\TrackingAttachmentBuilder;
 
@@ -17,15 +18,12 @@ final class TrustlyticsHooks {
 
   use StringTranslationTrait;
 
-  /**
-   * Constructs a TrustlyticsHooks object.
-   *
-   * @param \Drupal\trustlytics\Service\TrackingAttachmentBuilder $trackingAttachmentBuilder
-   *   The tracking attachment builder service.
-   */
   public function __construct(
     private readonly TrackingAttachmentBuilder $trackingAttachmentBuilder,
-  ) {}
+    TranslationInterface $stringTranslation,
+  ) {
+    $this->setStringTranslation($stringTranslation);
+  }
 
   /**
    * Implements hook_page_attachments().

@@ -23,20 +23,6 @@ final class TrackingAttachmentBuilder {
     'entity.node.version_history',
   ];
 
-  /**
-   * Constructs a TrackingAttachmentBuilder service.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
-   *   The configuration factory.
-   * @param \Drupal\Core\Routing\AdminContext $adminContext
-   *   The route admin context service.
-   * @param \Drupal\Core\Routing\RouteMatchInterface $routeMatch
-   *   The current route match.
-   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
-   *   The current user proxy.
-   * @param \Drupal\trustlytics\Service\DomainNormalizer $domainNormalizer
-   *   The domain normalizer service.
-   */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly AdminContext $adminContext,

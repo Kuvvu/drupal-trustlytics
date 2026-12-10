@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\trustlytics\Form;
 
-use Drupal\Component\Utility\Html;
-use Drupal\Component\Utility\UrlHelper;
+use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -15,7 +14,10 @@ use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\ConfigTarget;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\RedundantEditableConfigNamesTrait;
+use Drupal\Core\Link;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslationInterface;
+use Drupal\Core\Url;
 use Drupal\trustlytics\Service\DomainNormalizer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -26,22 +28,6 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
 
   use RedundantEditableConfigNamesTrait;
 
-  /**
-   * Constructs a TrustlyticsSettingsForm object.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
-   *   The factory for configuration objects.
-   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_config_manager
-   *   The typed config manager.
-   * @param \Drupal\trustlytics\Service\DomainNormalizer $domainNormalizer
-   *   The domain normalizer service.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager.
-   * @param \Drupal\Core\Extension\ModuleExtensionList $moduleExtensionList
-   *   The module extension list.
-   * @param \Drupal\Core\File\FileUrlGeneratorInterface $fileUrlGenerator
-   *   The file URL generator.
-   */
   public function __construct(
     ConfigFactoryInterface $config_factory,
     TypedConfigManagerInterface $typed_config_manager,
@@ -49,8 +35,10 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     protected EntityTypeManagerInterface $entityTypeManager,
     protected ModuleExtensionList $moduleExtensionList,
     protected FileUrlGeneratorInterface $fileUrlGenerator,
+    TranslationInterface $stringTranslation,
   ) {
     parent::__construct($config_factory, $typed_config_manager);
+    $this->setStringTranslation($stringTranslation);
   }
 
   /**
@@ -64,6 +52,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       $container->get('entity_type.manager'),
       $container->get('extension.list.module'),
       $container->get('file_url_generator'),
+      $container->get('string_translation'),
     );
   }
 
@@ -100,7 +89,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
         '#attributes' => [
           'class' => ['trustlytics-logo'],
           'src' => $logo_url,
-          'alt' => (string) $this->t('Trustlytics Analytics'),
+          'alt' => $this->t('Trustlytics Analytics'),
         ],
       ],
       'text' => [
@@ -109,13 +98,13 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
         'title' => [
           '#type' => 'html_tag',
           '#tag' => 'h2',
-          '#value' => (string) $this->t('Trustlytics Analytics'),
+          '#value' => $this->t('Trustlytics Analytics'),
           '#attributes' => ['class' => ['trustlytics-title']],
         ],
         'tagline' => [
           '#type' => 'html_tag',
           '#tag' => 'p',
-          '#value' => (string) $this->t('Web analytics that tells you what to do'),
+          '#value' => $this->t('Web analytics that tells you what to do'),
           '#attributes' => ['class' => ['trustlytics-tagline']],
         ],
       ],
@@ -154,33 +143,30 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       'badge' => [
         '#type' => 'html_tag',
         '#tag' => 'span',
-        '#value' => (string) $badge_label,
+        '#value' => $badge_label,
         '#attributes' => ['class' => ['trustlytics-badge', $badge_class]],
       ],
       'text' => [
         '#type' => 'html_tag',
         '#tag' => 'span',
-        '#value' => (string) $status_markup,
+        '#value' => $status_markup,
         '#attributes' => ['class' => ['trustlytics-status-text']],
       ],
     ];
 
     if ($effective_domain === '') {
-      $signup_url = (string) $this->t('https://www.trustlytics.ch/en/index.html');
+      $signup_url = Url::fromUri((string) $this->t('https://www.trustlytics.ch/en/index.html'));
       $form['status_card']['signup'] = [
         '#type' => 'html_tag',
         '#tag' => 'p',
-        '#value' => (string) $this->t('New to Trustlytics? <a href=":url" target="_blank" rel="noopener noreferrer">@link_text</a>.', [
-          ':url' => $signup_url,
-          '@link_text' => $this->t('Try it free for 30 days'),
+        '#value' => $this->t('New to Trustlytics? <a href=":url" target="_blank" rel="noopener noreferrer">Try it free for 30 days</a>.', [
+          ':url' => $signup_url->toString(),
         ]),
         '#attributes' => ['class' => ['trustlytics-signup']],
       ];
     }
 
     // Tracking snippet input card.
-    $example_snippet = Html::escape('<script defer data-domain="YOUR-DOMAIN.CH" src="https://app.trustlytics.ch/tl.js"></script>');
-
     $form['code_card'] = [
       '#type' => 'container',
       '#weight' => 30,
@@ -188,17 +174,22 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       'heading' => [
         '#type' => 'html_tag',
         '#tag' => 'h3',
-        '#value' => (string) $this->t('Add your tracking code'),
+        '#value' => $this->t('Add your tracking code'),
         '#attributes' => ['class' => ['trustlytics-card-title']],
       ],
       'help' => [
         '#type' => 'html_tag',
         '#tag' => 'p',
-        '#value' => (string) $this->t('Copy your tracking code from your Trustlytics settings and paste it below. It looks like this:'),
+        '#value' => $this->t('Copy your tracking code from your Trustlytics settings and paste it below. It looks like this:'),
         '#attributes' => ['class' => ['trustlytics-help']],
       ],
       'example' => [
-        '#markup' => '<pre class="trustlytics-snippet-example">' . $example_snippet . '</pre>',
+        '#type' => 'html_tag',
+        '#tag' => 'pre',
+        '#attributes' => ['class' => ['trustlytics-snippet-example']],
+        'code' => [
+          '#plain_text' => '<script defer data-domain="YOUR-DOMAIN.CH" src="https://app.trustlytics.ch/tl.js"></script>',
+        ],
       ],
       'tracking_code' => [
         '#type' => 'textarea',
@@ -238,17 +229,13 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       'heading' => [
         '#type' => 'html_tag',
         '#tag' => 'h3',
-        '#value' => (string) $this->t('Tracking options'),
+        '#value' => $this->t('Tracking options'),
         '#attributes' => ['class' => ['trustlytics-card-title']],
       ],
       'enabled' => [
         '#type' => 'checkbox',
         '#title' => $this->t('Enable tracking on this site'),
-        '#config_target' => new ConfigTarget(
-          'trustlytics.settings',
-          'enabled',
-          toConfig: [self::class, 'toBool'],
-        ),
+        '#config_target' => 'trustlytics.settings:enabled',
         '#description' => $this->t('Uncheck to temporarily pause tracking (for example on local or staging environments) without removing your domain.'),
       ],
       'excluded_roles' => [
@@ -265,8 +252,12 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
     ];
 
     // Privacy note & footer.
-    $raw_privacy_url = (string) $this->t('https://www.trustlytics.ch/en/privacy-policy.html');
-    $safe_privacy_url = UrlHelper::stripDangerousProtocols($raw_privacy_url);
+    $privacy_url = Url::fromUri((string) $this->t('https://www.trustlytics.ch/en/privacy-policy.html'), [
+      'attributes' => [
+        'target' => '_blank',
+        'rel' => 'noopener noreferrer',
+      ],
+    ]);
     $form['privacy_card'] = [
       '#type' => 'container',
       '#weight' => 60,
@@ -274,14 +265,14 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       'note' => [
         '#type' => 'html_tag',
         '#tag' => 'p',
-        '#value' => (string) $this->t('This module does one thing: it adds your tracking code to every page automatically and sends no data itself. Trustlytics counts visits without cookies, consent banners, or personal visitor data. All data is stored in the EU.'),
+        '#value' => $this->t('This module does one thing: it adds your tracking code to every page automatically and sends no data itself. Trustlytics counts visits without cookies, consent banners, or personal visitor data. All data is stored in the EU.'),
         '#attributes' => ['class' => ['trustlytics-fineprint']],
       ],
       'policy' => [
         '#type' => 'html_tag',
         '#tag' => 'p',
-        '#value' => '<a href="' . Html::escape($safe_privacy_url) . '" target="_blank" rel="noopener noreferrer">' . Html::escape((string) $this->t('Trustlytics Privacy Policy')) . '</a>',
         '#attributes' => ['class' => ['trustlytics-fineprint']],
+        'link' => Link::fromTextAndUrl($this->t('Trustlytics Privacy Policy'), $privacy_url)->toRenderable(),
       ],
     ];
 
@@ -289,7 +280,7 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       '#type' => 'html_tag',
       '#tag' => 'footer',
       '#weight' => 70,
-      '#value' => (string) $this->t('© @years Kuvvu GmbH, Trustlytics by Kuvvu.', [
+      '#value' => $this->t('© @years Kuvvu GmbH, Trustlytics by Kuvvu.', [
         '@years' => '2023–' . gmdate('Y'),
       ]),
       '#attributes' => ['class' => ['trustlytics-footer']],
@@ -342,10 +333,12 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
       return '';
     }
 
-    return sprintf(
-      '<script defer data-domain="%s" src="%s"></script>',
-      $normalized,
-      DomainNormalizer::DEFAULT_SCRIPT_URL
+    return FormattableMarkup::placeholderFormat(
+      '<script defer data-domain="@domain" src="@src"></script>',
+      [
+        '@domain' => $normalized,
+        '@src' => DomainNormalizer::DEFAULT_SCRIPT_URL,
+      ]
     );
   }
 
@@ -360,19 +353,6 @@ final class TrustlyticsSettingsForm extends ConfigFormBase {
    */
   public static function snippetToDomain(mixed $value): string {
     return (new DomainNormalizer())->extractDomain((string) ($value ?? ''));
-  }
-
-  /**
-   * Converts the submitted checkbox value to a strict boolean.
-   *
-   * @param mixed $value
-   *   The submitted checkbox value.
-   *
-   * @return bool
-   *   The boolean configuration value.
-   */
-  public static function toBool(mixed $value): bool {
-    return (bool) $value;
   }
 
   /**

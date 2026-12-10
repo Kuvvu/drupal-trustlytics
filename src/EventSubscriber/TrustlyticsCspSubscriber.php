@@ -18,14 +18,6 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  */
 final class TrustlyticsCspSubscriber implements EventSubscriberInterface {
 
-  /**
-   * Constructs a TrustlyticsCspSubscriber instance.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
-   *   The configuration factory.
-   * @param \Drupal\trustlytics\Service\DomainNormalizer $domainNormalizer
-   *   The domain normalizer service.
-   */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
     private readonly DomainNormalizer $domainNormalizer,
